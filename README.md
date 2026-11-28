@@ -1,14 +1,42 @@
-# thRUST
+# thRUST: A Rust Rocket Simulator
 
 The scope and goal of this project is to accurately simulate flight paths of rockets from earth's surface.
 
-# Project Planning and Tracking
+## Table of Contents
 
-## Design Requirements
+- [Development Milestones](#development-milestones-current--stage-0)
+- [Project Planning and Tracking](#project-planning-and-tracking)
+    - [Environment Dynamics](#environment-dynamics)
+    - [Vehicle Dynamics](#vehicle-dynamics)
+    - [Flight Computer Emulation](#flight-computer-emulation)
+- [Physics/Math Notes (Personal Use)](#physicsmath-notes-personal-use)
+    - [Sign Conventions](#sign-conventions)
+    - [Center of Pressure - Geometric Analysis](#center-of-pressure---geometric-analysis)
 
-Aside from the obvious physical 
+## Development Milestones (Current = Stage 0)
 
-### Environment Dynamics
+| Development Stage | Name | Description | Status |
+| :-----: | :--- | :---------- | :----: |
+| 00 | Rigid-body Dynamics | Implementation of the physics of a rigid body when subjected to external forces and moments, and add simplified constant-earth-gravity, $g=9.8 m/s^2$; includes RK4 diff-eq solver | Not Implemented |
+| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Not Implemented |
+| 02 | Thrust Vector Capability | Give physical authority of gimbal-control of the engine(s); first demonstration of moments acting on the vehicle | Not Implemented |
+| 03 | Extended Thrust Vector Configuration | Ability to add thrust vector mounts, actuation order-of-operations _or_ specify their independence, define a mapping function (nonlinear) of actuator input to gimbal angle, position, and default actuation inputs | Not Implemented |
+| 04 | Nonlinear Mass and Thrust Dynamics | Implementation of nonlinear thrust, mass flow rate, and mass distribution in the vehicle using tables and linear interpolation | Not Implemented |
+| 05 | Atmosphere and Drag Force | Implementation of earth's (simplified) atmospheric model, mach number calculation, and nonlinear drag coefficients using bilinear interpolation (2d) to map both mach-number and angle-of-attack to drag-coefficient; the drag coefficients will capture the extreme aerodynamic effects on the vehicle while in compressible-flow speed domains | Not Implemented |
+| 06 | Drag Force Revision; Divide Drag into Lift and Axial Forces | Implementation of lift and axial drag forces on the body; requires change from single drag-coefficient table into 2 tables: lift coeffs and axial coeffs | Not Implemented |
+| 07 | Grid Fin Aerodynamics | Implementation of grid fin dynamics including both mass and aerodynamic influences on the system; adds more expected drag coefficient tables (1 per unique grid fin type). Configurable parameters include: type, position, and rotation axis. Any number from 0 to N grid fins are supported (N can be 4 for now) | Not Implemented |
+| 08 | WSG84 Ellipsoid Model | Refactor coordinate systems to use ECEF (cartesian) and LLA (WGS84); add rotating-earth effects in the non-inertial frame such as centrifugal and coriolis accelerations. Add simple Newtonian gravitation model (G M m / r^2) | Not Implemented |
+| 09 | EGM2008 Gravitational Model | Improved implementation to replace simpified Newtonian model | Not Implemented |
+| 10 | WMM2025 Magnetic Field Model | Implement magnetic field model, still simplified but better than nothing | Not Implemented |
+| 11 | Flight Computer: PID Controller | First implementation of a flight computer with basic telemetry logging wired with sensor readings and very primitive PID controller using integrated gyros-only | Not Implemented |
+| 12 | Flight Computer: Sensor Fusion | Full EKF implementation to combine sensor data into a full state estimation | Not Implemented |
+| 13 | Flight Computer: Linear Quadratic Regulator (LQR) | LQR control system implementation replaces PID | Not Implemented |
+| 14 | Flight Computer: Telemetry Networking | Implementation of the UDP streamer for the flight computer | Not Implemented |
+| 15 | Flight Computer: Ground Control Networking | Implementation of the TCP subsystem dedicated for ground controls; supports the following commands: mission upload/download, destructive abort, log file retrieval, EKF/LQR gain download/upload, full system reset, and subsystem reset (individual logging, comms, guidance, navigation, and control subsystems) | Not Implemented |
+
+## Project Planning and Tracking
+
+#### Environment Dynamics
 
 | Feature | Short Description | Resource(s)/Link(s) | Status |
 | :-----: | :---------------- | :------------------ | :----: |
@@ -18,7 +46,7 @@ Aside from the obvious physical
 | (Simplified) NASA Earth Atmospheric Model | Earth's simplified atmospheric model; lacks dependence on coordinates among other things | [NASA Earth Atmospheric Model (Metric Units)](https://www.grc.nasa.gov/www/k-12/airplane/atmosmet.html) | Not Implemented |
 | Elastic Ground Collisions | When vehicle impacts the ground, collisions will be elastic with a configurable damping factor | - | Not Implemented |
 
-### Vehicle Dynamics
+#### Vehicle Dynamics
 
 | Feature | Short Description | Resource(s)/Link(s) | Status |
 | :-----: | :---------------- | :------------------ | :----: |
@@ -30,7 +58,7 @@ Aside from the obvious physical
 | Grid Fin/Aerodynamic Surface Controls | Ability to modify vehicle attitude by manipulating aerodynamic flow over vehicle surfaces | - | Not Implemented |
 | Flight Computer Logic | Simulate the decisions and timing that a real flight computer would perform; use the results to control the vehicle and log the flight | - | Not Implemented |
 
-### Flight Computer Emulation
+#### Flight Computer Emulation
 
 | Feature | Short Description | Resource(s)/Link(s) | Status |
 | :-----: | :---------------- | :------------------ | :----: |
@@ -39,3 +67,41 @@ Aside from the obvious physical
 | Flight Data Logging | Simple logging task to write files for review | - | Not Implemented |
 | Communication System/Telemetry Stream | Maintains communications with a ground station (TCP) and transmits telemetry (UDP) to multiple listeners; responds to operator input for mission adjustments in flight | - | Not Implemented |
 | Automatic State Detection and Handling | Using a state machine and estimates from the EKF, assumes vehicle operating mode to drive behavior | - | Not Implemented |
+
+## Physics/Math Notes (Personal Use)
+
+### Sign Conventions
+
+- Normal vectors point outward from the surface
+
+### Center of Pressure - Geometric Analysis
+
+Rule \#1: Flowing fluids create pressure-differential distributions on the entire surface of the body.
+
+Rule \#2: Positive pressure-differentials act as force-vectors applied to a differential surface pointing in the _opposite_ direction of the normal vector on the object at that point.
+
+Rule \# 3: The solution to the center-of-pressure problem lies in finding a position vector, $\vec{r}_{le}$, such that the sum of all these differential moments across the body equals exactly $\vec{0}$.
+
+Let $\vec{m}$ be a small moment per unit area on the geometric surface due to aerodynamic-interactions which create pressure-differentials, $\Delta p(x,y,z)$:
+
+$$\vec{m} = -\Delta p(x,y,z) \cdot (\vec{n}(x,y,z) \times \vec{r}_{\text{le to (x,y,z)}})$$
+
+where we have also defined:
+
+$$\vec{r}_{\text{le to (x,y,z)}} = \vec{r}(x,y,z) - \vec{r}_{le}$$
+
+If we want the sum of all of these small moments to add to zero, given a perfect choice of $\vec{r}_{le}$, then we get:
+
+$$\int_S \vec{m} \,dS = \vec{0}$$
+
+Splitting up the equation and doing some manipulation, we see:
+
+$$\int_S \vec{m} \,dS = - \int_S \Delta p(x,y,z) \cdot (\vec{n}(x,y,z) \times (\vec{r}(x,y,z) - \vec{r}_{le})) \,dS = \vec{0}$$
+
+$$- \int_S \Delta p(x,y,z) \cdot (\vec{n}(x,y,z) \times \vec{r}(x,y,z)) \,dS = - \int_S \Delta p(x,y,z) \cdot (\vec{n}(x,y,z) \times \vec{r}_{le}) \,dS = \vec{r}_{le} \times \left( \int_S \Delta p(x,y,z) \cdot \vec{n}(x,y,z) \,dS \right)$$
+
+Rewriting it to swap the L.H.S. with the R.H.S., we finally get:
+
+$$\vec{r}_{le} \times \left( \int_S \Delta p(x,y,z) \cdot \vec{n}(x,y,z) \,dS \right) = \int_S \Delta p(x,y,z) \cdot (\vec{r}(x,y,z) \times \vec{n}(x,y,z)) \,dS$$
+
+The pressure distribution functions comes from simulation by solving the Navier-Stokes equations and finding the steady-state solutions, _or_ by testing the actual geometry in a wind tunnel and moving the mount position until the net aerodynamic moment is zero. Analytic solutions to this problem are largely impossible for the vehicles simulated in this application.
