@@ -35,10 +35,10 @@ pub struct LinearInterpolation {
 
 impl LinearInterpolation {
     /// Create new LinearInterpolation struct from borrowed data and a borrowed delta variable (requires constant step-size)
-    pub fn new(data: &[[f32; 2]], step_size: &f32) -> Self {
+    pub fn new(data: &[[f32; 2]], step_size: f32) -> Self {
         // Make sure the step size is positive and non-zero
         assert!(
-            *step_size > 0.0,
+            step_size > 0.0,
             "Step size must be strictly greater than 0!"
         );
         // Verify that the data array is at least 2 elements long, otherwise we cannot interpolate
@@ -71,7 +71,7 @@ impl LinearInterpolation {
                 .expect("Data cannot be empty!")[0],
             domain_width: data.last().expect("Data cannot be empty!")[0]
                 - data.first().expect("Data cannot be empty!")[0],
-            inv_step_size: 1.0 / *step_size,
+            inv_step_size: 1.0 / step_size,
         }
     }
 
@@ -79,25 +79,18 @@ impl LinearInterpolation {
     ///
     /// Any x that is below the lower bound of the domain or above the upper bound of the domain will be clamped to the domain.
     pub fn sample_point(&self, x: f32) -> f32 {
-        // Create a mutable copy of the x sample so we can constrain the domain
-        let mut x_bounded = x;
+        // Compute the end of the domain from the start point and the width
+        let domain_end: f32 = self.domain_start + self.domain_width;
+        // Bound the value of x to the domain
+        let x_bounded = x.clamp(self.domain_start, domain_end);
 
-        // Create a variable to detect if the sample if from the upper bound or above
-        // Found this bug when trying to sample from the upper bound and had an out of bound index
-        let mut clamped = false;
+        // Tranform the point to become an integral index from 0 -> N - 1
+        let mut sample_idx = ((x_bounded - self.domain_start) * self.inv_step_size).floor() as usize;
 
-        // Express a constant, flat analytic continuation of the first and last
-        // elements (0 slope) when outside of spec'd domain
-        if x < self.domain_start {
-            x_bounded = self.domain_start;
-        } else if x >= (self.domain_start + self.domain_width) {
-            x_bounded = self.domain_start + self.domain_width;
-            clamped = true;
+        // Fix the sample_idx (reduce by 1) if we are at the upper bound
+        if x_bounded >= domain_end {
+            sample_idx = sample_idx.saturating_sub(1);
         }
-
-        // Tranform the point to become an integral index from 0 -> N - 1; subtract 1 if we clamped the upper bound
-        let sample_idx = ((x_bounded - self.domain_start) * self.inv_step_size).floor() as usize
-            - clamped as usize;
 
         // Explicitly check the bounds to make vector lookup faster
         assert!(
@@ -148,7 +141,7 @@ mod tests {
         let step_size: f32 = 1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, &step_size);
+        let lo = LinearInterpolation::new(&test_points, step_size);
 
         // Borrow the lo slopes and intercepts vector
         let borrowed_slopes_and_intercepts: &Vec<f32> = &lo.slopes_and_intercepts;
@@ -169,7 +162,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, &step_size);
+        let lo = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[allow(unused)]
@@ -181,7 +174,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, &step_size);
+        let lo = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[allow(unused)]
@@ -193,7 +186,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, &step_size);
+        let lo = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[test]
@@ -203,7 +196,7 @@ mod tests {
         let step_size: f32 = 1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, &step_size);
+        let lo = LinearInterpolation::new(&test_points, step_size);
 
         // Create a mutable sample variable
         let mut x: f32 = -10.0;
