@@ -5,7 +5,10 @@ fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
     let [x1, y1] = xy1;
 
     // Protect from divide-by-zero and decrementing x values
-    assert!(x1 - x0 > 0.0, "Data points must have non-repeating x-coordinates and must always be in order of increasing value!");
+    assert!(
+        x1 - x0 > 0.0,
+        "Data points must have non-repeating x-coordinates and must always be in order of increasing value!"
+    );
 
     // Compute slope as rise over run
     let m = (y1 - y0) / (x1 - x0);
@@ -13,13 +16,19 @@ fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
     [m, y0 - m * x0]
 }
 
-/// Data structure for linear interpolation problem; all elements are public.
+/// Data structure for linear interpolation.
 pub struct LinearInterpolation {
-    // Use a Vector because heap allocation is required; we don't know the exact length of this object at compile-time
+    /// slopes and intercepts use Vector for heap allocation
+    /// Heap is used because we don't know the exact length of this object at compile-time
     pub slopes_and_intercepts: Vec<[f32; 2]>,
+    /// Start of the x coordinates in the ordered dataset
+    /// Equivalent to copying the data[0][0] element
     pub domain_start: f32,
+    /// Width of the domain of the ordered dataset
+    /// Equivalent to (data.last()?[0] - data.first()?[0])
     pub domain_width: f32,
-    /// inverse of the step size; floating-point division is expensive, so precompute the inverse to save processing time in methods below
+    /// Inverse of the step size
+    /// Floating-point division is expensive, so precompute the inverse to save processing time in methods below
     pub inv_step_size: f32,
 }
 
@@ -27,9 +36,15 @@ impl LinearInterpolation {
     /// Create new LinearInterpolation struct from borrowed data and a borrowed delta variable (requires constant step-size)
     pub fn new(data: &[[f32; 2]], step_size: &f32) -> Self {
         // Make sure the step size is positive and non-zero
-        assert!(*step_size > 0.0, "Step size must be strictly greater than 0!");
+        assert!(
+            *step_size > 0.0,
+            "Step size must be strictly greater than 0!"
+        );
         // Verify that the data array is at least 2 elements long, otherwise we cannot interpolate
-        assert!(data.len() > 1, "Data array must have at least 2 data point pairs for valid interpolation!");
+        assert!(
+            data.len() > 1,
+            "Data array must have at least 2 data point pairs for valid interpolation!"
+        );
 
         Self {
             // Use iterators instead of indexing on the array for fastest computation
@@ -59,6 +74,9 @@ impl LinearInterpolation {
         }
     }
 
+    /// Samples a point x from the interpolated domain to estimate y(x)
+    ///
+    /// Any x that is below the lower bound of the domain or above the upper bound of the domain will be clamped to the domain.
     pub fn sample_point(&self, x: f32) -> f32 {
         // Create a mutable copy of the x sample so we can constrain the domain
         let mut x_bounded = x;
