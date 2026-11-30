@@ -10,29 +10,28 @@ fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
     [m, y0 - m * x0]
 }
 
-// Data structure for linear interpolation problem; all elements are public
+/// Data structure for linear interpolation problem; all elements are public.
 pub struct LinearInterpolation {
-    // Use a hashmap because heap allocation is required; we don't know the exact length of this object at compile-time
-    pub slopes_and_intercepts: std::collections::HashMap<u16, [f32; 2]>,
+    // Use a Vector because heap allocation is required; we don't know the exact length of this object at compile-time
+    pub slopes_and_intercepts: Vec<[f32; 2]>,
     pub domain_start: f32,
     pub domain_width: f32,
     pub step_size: f32,
 }
 
 impl LinearInterpolation {
+    /// Create new LinearInterpolation struct from borrowed data and a borrowed delta variable (requires constant step-size)
     pub fn new(data: &[[f32; 2]], step_size: &f32) -> Self {
         Self {
             // Use iterators instead of indexing on the array for fastest computation
             slopes_and_intercepts: data
                 // Slice array to get consecutive pairs for the interpolation
                 .windows(2)
-                // Enumerate so we can get the interpolation index
-                .enumerate()
                 // Map the index and window (pair of x-y coords) to compute slope and y intercept associated with the hashmap key
-                .map(|(i, w)| {
+                .map(|w| {
                     if let [xy0, xy1] = w {
                         // Let the hashmap absorb the slope+intercept by key i (must be tuple format like so)
-                        (i as u16, interpolate_points(xy0, xy1))
+                        interpolate_points(xy0, xy1)
                     } else {
                         // Crash on any situation where the window does not
                         // destructure into a pair of 2-component arrays
@@ -72,14 +71,16 @@ impl LinearInterpolation {
         let sample_idx =
             ((x_bounded - self.domain_start) / self.step_size).floor() as u16 - clamped as u16;
 
-        // Use the hashmap to lookup the slope and intercept values
-        let [m, b] = self.slopes_and_intercepts.get(&sample_idx).expect(
-            format!(
-                "Could not get slope and intercept from index {}",
-                sample_idx
-            )
-            .as_str(),
+        // Explicitly check the bounds to make vector lookup faster
+        assert!(
+            sample_idx < self.slopes_and_intercepts.len() as u16,
+            "index {} out of range (len {})",
+            sample_idx,
+            self.slopes_and_intercepts.len()
         );
+
+        // Use the hashmap to lookup the slope and intercept values
+        let [m, b] = self.slopes_and_intercepts[sample_idx as usize];
 
         // Finally, return the computed y = m x_bounded + b result
         m * x_bounded + b
