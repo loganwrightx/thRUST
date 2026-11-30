@@ -4,6 +4,9 @@ fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
     let [x0, y0] = xy0;
     let [x1, y1] = xy1;
 
+    // Protect from divide-by-zero and decrementing x values
+    assert!(x1 - x0 > 0.0, "Data points must have non-repeating x-coordinates and must always be in order of increasing value!");
+
     // Compute slope as rise over run
     let m = (y1 - y0) / (x1 - x0);
     // Return slope and compute y-intercept all at once
@@ -16,12 +19,18 @@ pub struct LinearInterpolation {
     pub slopes_and_intercepts: Vec<[f32; 2]>,
     pub domain_start: f32,
     pub domain_width: f32,
-    pub step_size: f32,
+    /// inverse of the step size; floating-point division is expensive, so precompute the inverse to save processing time in methods below
+    pub inv_step_size: f32,
 }
 
 impl LinearInterpolation {
     /// Create new LinearInterpolation struct from borrowed data and a borrowed delta variable (requires constant step-size)
     pub fn new(data: &[[f32; 2]], step_size: &f32) -> Self {
+        // Make sure the step size is positive and non-zero
+        assert!(*step_size > 0.0, "Step size must be strictly greater than 0!");
+        // Verify that the data array is at least 2 elements long, otherwise we cannot interpolate
+        assert!(data.len() > 1, "Data array must have at least 2 data point pairs for valid interpolation!");
+
         Self {
             // Use iterators instead of indexing on the array for fastest computation
             slopes_and_intercepts: data
@@ -46,7 +55,7 @@ impl LinearInterpolation {
                 .expect("Data cannot be empty!")[0],
             domain_width: data.last().expect("Data cannot be empty!")[0]
                 - data.first().expect("Data cannot be empty!")[0],
-            step_size: *step_size,
+            inv_step_size: 1.0 / *step_size,
         }
     }
 
@@ -69,7 +78,7 @@ impl LinearInterpolation {
 
         // Tranform the point to become an integral index from 0 -> N - 1; subtract 1 if we clamped the upper bound
         let sample_idx =
-            ((x_bounded - self.domain_start) / self.step_size).floor() as u16 - clamped as u16;
+            ((x_bounded - self.domain_start) * self.inv_step_size).floor() as u16 - clamped as u16;
 
         // Explicitly check the bounds to make vector lookup faster
         assert!(
