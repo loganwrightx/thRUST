@@ -24,9 +24,12 @@ fn main() {
     let lo = LinearInterpolation::new(&example_data, dx);
 
     // Print the slopes and intercepts to prove that it worked
-    lo.slopes_and_intercepts.chunks_exact(2).enumerate().for_each(|(i, pair)| {
-        println!("Index {}: m = {:.4}, b = {:.4}", i, pair[0], pair[1]);
-    });
+    lo.slopes_and_intercepts
+        .chunks_exact(2)
+        .enumerate()
+        .for_each(|(i, pair)| {
+            println!("Index {}: m = {:.4}, b = {:.4}", i, pair[0], pair[1]);
+        });
 
     // Take a sample from the interpolation
     let x_sample: f32 = -0.1;
