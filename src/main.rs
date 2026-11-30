@@ -14,7 +14,7 @@ fn main() {
     // Build the interpolator
     let interpolator: LinearInterpolation = LinearInterpolation::new(&demo_grid, demo_step_size);
 
-    let sample_x: f32 = 3.00000000000000000000000000000000000000000000001;
+    let sample_x: f32 = 3.00;
     println!(
         "f({:.4}) = {:.4}",
         sample_x,
