@@ -21,7 +21,7 @@ fn main() {
     let dx: f32 = 1.0;
 
     // Create a linear interpolation object
-    let lo = LinearInterpolation::new(&example_data, &dx);
+    let lo = LinearInterpolation::new(&example_data, dx);
 
     // Print the slopes and intercepts to prove that it worked
     lo.slopes_and_intercepts.chunks_exact(2).enumerate().for_each(|(i, pair)| {
