@@ -1,5 +1,5 @@
 // Module-owned function, not public because not needed anywhere else
-fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
+fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> Vec<f32> {
     // Destructure arrays for optimization rather than indexing
     let [x0, y0] = xy0;
     let [x1, y1] = xy1;
@@ -12,15 +12,16 @@ fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
 
     // Compute slope as rise over run
     let m = (y1 - y0) / (x1 - x0);
-    // Return slope and compute y-intercept all at once
-    [m, y0 - m * x0]
+
+    // Return/compute slope and y-intercept all at once
+    vec![m, y0 - m * x0]
 }
 
 /// Data structure for linear interpolation.
 pub struct LinearInterpolation {
     /// slopes and intercepts use Vector for heap allocation
     /// Heap is used because we don't know the exact length of this object at compile-time
-    pub slopes_and_intercepts: Vec<[f32; 2]>,
+    pub slopes_and_intercepts: Vec<f32>,
     /// Start of the x coordinates in the ordered dataset
     /// Equivalent to copying the data[0][0] element
     pub domain_start: f32,
@@ -51,8 +52,8 @@ impl LinearInterpolation {
             slopes_and_intercepts: data
                 // Slice array to get consecutive pairs for the interpolation
                 .windows(2)
-                // Map the index and window (pair of x-y coords) to compute slope and y intercept associated with the hashmap key
-                .map(|w| {
+                // Map the index and window (pair of x-y coords) to compute slope and y intercept associated with the index
+                .flat_map(|w| {
                     if let [xy0, xy1] = w {
                         // Let the hashmap absorb the slope+intercept by key i (must be tuple format like so)
                         interpolate_points(xy0, xy1)
@@ -95,22 +96,23 @@ impl LinearInterpolation {
         }
 
         // Tranform the point to become an integral index from 0 -> N - 1; subtract 1 if we clamped the upper bound
-        let sample_idx =
-            ((x_bounded - self.domain_start) * self.inv_step_size).floor() as u16 - clamped as u16;
+        let sample_idx = ((x_bounded - self.domain_start) * self.inv_step_size).floor() as usize
+            - clamped as usize;
 
         // Explicitly check the bounds to make vector lookup faster
         assert!(
-            sample_idx < self.slopes_and_intercepts.len() as u16,
+            sample_idx < self.slopes_and_intercepts.len(),
             "index {} out of range (len {})",
             sample_idx,
             self.slopes_and_intercepts.len()
         );
 
-        // Use the hashmap to lookup the slope and intercept values
-        let [m, b] = self.slopes_and_intercepts[sample_idx as usize];
-
-        // Finally, return the computed y = m x_bounded + b result
-        m * x_bounded + b
+        // Grab the slope and intercept from the flat vector
+        if let [m, b] = self.slopes_and_intercepts[(2 * sample_idx)..(2 * sample_idx + 2)] {
+            m * x_bounded + b
+        } else {
+            panic!("Failed to get slope and intercept at index {}!", sample_idx);
+        }
     }
 }
 
@@ -127,9 +129,13 @@ mod tests {
         let [xy0, xy1] = test_points;
 
         // Generate the interpolation
-        let [m, b] = interpolate_points(&xy0, &xy1);
-
-        assert!((m - 1.0).abs() < 1e-9);
-        assert!((b - 1.0).abs() < 1e-9);
+        if let [m, b] = interpolate_points(&xy0, &xy1)[0..2] {
+            assert!((m - 1.0).abs() < 1e-9);
+            assert!((b - 1.0).abs() < 1e-9);
+        } else {
+            panic!(
+                "test_interpolate_points() failed while trying to destructure the interpolated vector!"
+            );
+        }
     }
 }
