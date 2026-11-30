@@ -2,7 +2,7 @@
 use th_rust::interpolation::LinearInterpolation;
 
 fn main() {
-    println!("Efficient linear interpolation with constant dx");
+    println!("Linear interpolation module example");
 
     // Pretend we got this data by parsing a configuration file at runtime...
     let example_data = [
@@ -14,6 +14,9 @@ fn main() {
         [5.0, 5.3f32],
     ];
 
+    // Display the data to the user
+    println!("Data:\n{:?}", example_data);
+
     // Also assume we have been given a guaranteed constant dx from the configuration file
     let dx: f32 = 1.0;
 
@@ -21,7 +24,9 @@ fn main() {
     let lo = LinearInterpolation::new(&example_data, &dx);
 
     // Print the slopes and intercepts to prove that it worked
-    println!("Slopes and intercepts: {:?}", lo.slopes_and_intercepts);
+    lo.slopes_and_intercepts.chunks_exact(2).enumerate().for_each(|(i, pair)| {
+        println!("Index {}: m = {:.4}, b = {:.4}", i, pair[0], pair[1]);
+    });
 
     // Take a sample from the interpolation
     let x_sample: f32 = -0.1;
