@@ -1,5 +1,5 @@
 // Demonstration/test code of an efficient linear interpolation routine
-use thRUST::interpolation::LinearInterpolation;
+use th_rust::interpolation::LinearInterpolation;
 
 fn main() {
     println!("Efficient linear interpolation with constant dx");

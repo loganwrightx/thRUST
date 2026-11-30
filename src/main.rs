@@ -1,4 +1,4 @@
-use thRUST::interpolation::LinearInterpolation;
+use th_rust::interpolation::LinearInterpolation;
 
 fn main() {
     println!("Welcome to thRUST!");
