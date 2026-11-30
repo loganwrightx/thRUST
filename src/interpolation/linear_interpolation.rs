@@ -1,0 +1,107 @@
+// Module-owned function, not public because not needed anywhere else
+fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> [f32; 2] {
+    // Destructure arrays for optimization rather than indexing
+    let [x0, y0] = xy0;
+    let [x1, y1] = xy1;
+
+    // Compute slope as rise over run
+    let m = (y1 - y0) / (x1 - x0);
+    // Return slope and compute y-intercept all at once
+    [m, y0 - m * x0]
+}
+
+// Data structure for linear interpolation problem; all elements are public
+pub struct LinearInterpolation {
+    // Use a hashmap because heap allocation is required; we don't know the exact length of this object at compile-time
+    pub slopes_and_intercepts: std::collections::HashMap<u16, [f32; 2]>,
+    pub domain_start: f32,
+    pub domain_width: f32,
+    pub step_size: f32,
+}
+
+impl LinearInterpolation {
+    pub fn new(data: &[[f32; 2]], step_size: &f32) -> Self {
+        Self {
+            // Use iterators instead of indexing on the array for fastest computation
+            slopes_and_intercepts: data
+                // Slice array to get consecutive pairs for the interpolation
+                .windows(2)
+                // Enumerate so we can get the interpolation index
+                .enumerate()
+                // Map the index and window (pair of x-y coords) to compute slope and y intercept associated with the hashmap key
+                .map(|(i, w)| {
+                    if let [xy0, xy1] = w {
+                        // Let the hashmap absorb the slope+intercept by key i (must be tuple format like so)
+                        (i as u16, interpolate_points(xy0, xy1))
+                    } else {
+                        // Crash on any situation where the window does not
+                        // destructure into a pair of 2-component arrays
+                        panic!("Could not interpolate the points!");
+                    }
+                })
+                // Collect the items automatically into a hashmap for us
+                .collect(),
+            domain_start: data
+                // Grab the first element and handle the case that this returns None with a custom panic! message
+                .first()
+                .expect("Data cannot be empty!")[0],
+            domain_width: data.last().expect("Data cannot be empty!")[0]
+                - data.first().expect("Data cannot be empty!")[0],
+            step_size: *step_size,
+        }
+    }
+
+    pub fn sample_point(&self, x: f32) -> f32 {
+        // Create a mutable copy of the x sample so we can constrain the domain
+        let mut x_bounded = x;
+
+        // Create a variable to detect if the sample if from the upper bound or above
+        // Found this bug when trying to sample from the upper bound and had an out of bound index
+        let mut clamped = false;
+
+        // Express a constant, flat analytic continuation of the first and last
+        // elements (0 slope) when outside of spec'd domain
+        if x < self.domain_start {
+            x_bounded = self.domain_start;
+        } else if x >= (self.domain_start + self.domain_width) {
+            x_bounded = self.domain_start + self.domain_width;
+            clamped = true;
+        }
+
+        // Tranform the point to become an integral index from 0 -> N - 1; subtract 1 if we clamped the upper bound
+        let sample_idx =
+            ((x_bounded - self.domain_start) / self.step_size).floor() as u16 - clamped as u16;
+
+        // Use the hashmap to lookup the slope and intercept values
+        let [m, b] = self.slopes_and_intercepts.get(&sample_idx).expect(
+            format!(
+                "Could not get slope and intercept from index {}",
+                sample_idx
+            )
+            .as_str(),
+        );
+
+        // Finally, return the computed y = m x_bounded + b result
+        m * x_bounded + b
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_interpolate_points() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[0.0, 1.0], [1.0, 2.0f32]];
+
+        // Destructure the array as intended in main code
+        let [xy0, xy1] = test_points;
+
+        // Generate the interpolation
+        let [m, b] = interpolate_points(&xy0, &xy1);
+
+        assert!((m - 1.0).abs() < 1e-9);
+        assert!((b - 1.0).abs() < 1e-9);
+    }
+}
