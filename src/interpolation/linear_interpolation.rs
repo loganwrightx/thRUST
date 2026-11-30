@@ -31,6 +31,8 @@ pub struct LinearInterpolation {
     /// Inverse of the step size
     /// Floating-point division is expensive, so precompute the inverse to save processing time in methods below
     pub inv_step_size: f32,
+    /// Count of interpolated pairs
+    pub n_segments: usize,
 }
 
 impl LinearInterpolation {
@@ -72,6 +74,7 @@ impl LinearInterpolation {
             domain_width: data.last().expect("Data cannot be empty!")[0]
                 - data.first().expect("Data cannot be empty!")[0],
             inv_step_size: 1.0 / step_size,
+            n_segments: data.len().saturating_sub(1),
         }
     }
 
@@ -85,7 +88,8 @@ impl LinearInterpolation {
         let x_bounded = x.clamp(self.domain_start, domain_end);
 
         // Tranform the point to become an integral index from 0 -> N - 1
-        let mut sample_idx = ((x_bounded - self.domain_start) * self.inv_step_size).floor() as usize;
+        let mut sample_idx =
+            ((x_bounded - self.domain_start) * self.inv_step_size).floor() as usize;
 
         // Fix the sample_idx (reduce by 1) if we are at the upper bound
         if x_bounded >= domain_end {
@@ -94,10 +98,10 @@ impl LinearInterpolation {
 
         // Explicitly check the bounds to make vector lookup faster
         assert!(
-            sample_idx < self.slopes_and_intercepts.len(),
+            sample_idx < self.n_segments,
             "index {} out of range (len {})",
             sample_idx,
-            self.slopes_and_intercepts.len()
+            self.n_segments
         );
 
         // Grab the slope and intercept from the flat vector
