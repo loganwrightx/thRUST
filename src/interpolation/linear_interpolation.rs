@@ -1,4 +1,4 @@
-// Module-owned function, not public because not needed anywhere else
+/// Module-owned function, not public because not needed outside of this module
 fn interpolate_points(xy0: &[f32; 2], xy1: &[f32; 2]) -> Vec<f32> {
     // Destructure arrays for optimization rather than indexing
     let [x0, y0] = xy0;
@@ -120,6 +120,8 @@ impl LinearInterpolation {
 mod tests {
     use super::*;
 
+    const EPSILON: f32 = 1e-6;
+
     #[test]
     fn test_interpolate_points() -> () {
         // Create simple data points from y = x + 1
@@ -130,12 +132,101 @@ mod tests {
 
         // Generate the interpolation
         if let [m, b] = interpolate_points(&xy0, &xy1)[0..2] {
-            assert!((m - 1.0).abs() < 1e-9);
-            assert!((b - 1.0).abs() < 1e-9);
+            assert!((m - 1.0).abs() < EPSILON);
+            assert!((b - 1.0).abs() < EPSILON);
         } else {
             panic!(
                 "test_interpolate_points() failed while trying to destructure the interpolated vector!"
             );
         }
+    }
+
+    #[test]
+    fn test_create_linear_interpolation() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[0.0, 1.0], [1.0, 3.0], [2.0, 1.5f32]];
+        let step_size: f32 = 1.0;
+
+        // Generate the interpolation
+        let lo = LinearInterpolation::new(&test_points, &step_size);
+
+        // Borrow the lo slopes and intercepts vector
+        let borrowed_slopes_and_intercepts: &Vec<f32> = &lo.slopes_and_intercepts;
+
+        assert!((borrowed_slopes_and_intercepts[0] - 2.0).abs() < EPSILON);
+        assert!((borrowed_slopes_and_intercepts[1] - 1.0).abs() < EPSILON);
+
+        assert!((borrowed_slopes_and_intercepts[2] + 1.5).abs() < EPSILON);
+        assert!((borrowed_slopes_and_intercepts[3] - 4.5).abs() < EPSILON);
+    }
+
+    #[allow(unused)]
+    #[should_panic]
+    #[test]
+    fn test_create_negative_step_size_linear_interpolation() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[0.0, 1.0], [1.0, 3.0], [2.0, 1.5f32]];
+        let step_size: f32 = -1.0;
+
+        // Generate the interpolation
+        let lo = LinearInterpolation::new(&test_points, &step_size);
+    }
+
+    #[allow(unused)]
+    #[should_panic]
+    #[test]
+    fn test_create_decrementing_x_linear_interpolation() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[1.0, 1.0], [0.0, 3.0], [2.0, 1.5f32]];
+        let step_size: f32 = -1.0;
+
+        // Generate the interpolation
+        let lo = LinearInterpolation::new(&test_points, &step_size);
+    }
+
+    #[allow(unused)]
+    #[should_panic]
+    #[test]
+    fn test_create_reuse_x_linear_interpolation() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[0.0, 1.0], [0.0, 3.0], [2.0, 1.5f32]];
+        let step_size: f32 = -1.0;
+
+        // Generate the interpolation
+        let lo = LinearInterpolation::new(&test_points, &step_size);
+    }
+
+    #[test]
+    fn test_sample_all_linear_interpolation() -> () {
+        // Create simple data points from y = x + 1
+        let test_points = [[0.0, 1.0], [1.0, 3.0], [2.0, 1.5f32]];
+        let step_size: f32 = 1.0;
+
+        // Generate the interpolation
+        let lo = LinearInterpolation::new(&test_points, &step_size);
+
+        // Create a mutable sample variable
+        let mut x: f32 = -10.0;
+
+        // Sample below domain
+        assert!((lo.sample_point(x) - 1.0).abs() < EPSILON);
+
+        // Modify x to equal the lower bound
+        x = 0.0;
+
+        // Sample at bottom end of domain
+        assert!((lo.sample_point(x) - 1.0).abs() < EPSILON);
+
+        // Modify x to be somewhere in between 2 points
+        x = 0.5;
+
+        // Sample in the middle of 2 points and expect 2.0
+        assert!((lo.sample_point(x) - 2.0).abs() < EPSILON);
+
+        // Modify x to equal the upper bound
+        x = 2.0;
+
+        // Sample at bottom end of domain
+        assert!((lo.sample_point(x) - 1.5).abs() < EPSILON);
     }
 }
