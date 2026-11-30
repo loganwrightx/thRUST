@@ -9,7 +9,7 @@ The scope and goal of this project is to accurately simulate flight paths of roc
     - [Environment Dynamics](#environment-dynamics)
     - [Vehicle Dynamics](#vehicle-dynamics)
     - [Flight Computer Emulation](#flight-computer-emulation)
-- [Physics/Math Notes (Personal Use)](#physicsmath-notes-personal-use)
+- [Physics/Math Derivations and Notes (Personal Use)](#physicsmath-derivations-and-notes-personal-use)
     - [Sign Conventions](#sign-conventions)
     - [Center of Pressure - Geometric Analysis](#center-of-pressure---geometric-analysis)
 
@@ -18,7 +18,7 @@ The scope and goal of this project is to accurately simulate flight paths of roc
 | Development Stage | Name | Description | Status |
 | :-----: | :--- | :---------- | :----: |
 | 00 | Rigid-body Dynamics | Implementation of the physics of a rigid body when subjected to external forces and moments, and add simplified constant-earth-gravity, $g=9.8 m/s^2$; includes RK4 diff-eq solver | Not Implemented |
-| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Not Implemented |
+| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Partially Implemented; Linear Interpolation is now supported |
 | 02 | Thrust Vector Capability | Give physical authority of gimbal-control of the engine(s); first demonstration of moments acting on the vehicle | Not Implemented |
 | 03 | Extended Thrust Vector Configuration | Ability to add thrust vector mounts, actuation order-of-operations _or_ specify their independence, define a mapping function (nonlinear) of actuator input to gimbal angle, position, and default actuation inputs | Not Implemented |
 | 04 | Nonlinear Mass and Thrust Dynamics | Implementation of nonlinear thrust, mass flow rate, and mass distribution in the vehicle using tables and linear interpolation | Not Implemented |
@@ -68,7 +68,38 @@ The scope and goal of this project is to accurately simulate flight paths of roc
 | Communication System/Telemetry Stream | Maintains communications with a ground station (TCP) and transmits telemetry (UDP) to multiple listeners; responds to operator input for mission adjustments in flight | - | Not Implemented |
 | Automatic State Detection and Handling | Using a state machine and estimates from the EKF, assumes vehicle operating mode to drive behavior | - | Not Implemented |
 
-## Physics/Math Notes (Personal Use)
+## Software Design Notes (Personal Use)
+
+### Structure-Of-Arrays and Algorithm Choices
+
+Rule \#1: Structures of arrays are preferable for efficiency over arrays of structures, although most training in math/physics treats problems as "handling and manipulating objects" which is to say we use arrays of structures in most analysis problems. It is crucial to rework the thinking process for efficieny's sake to adopt the computer-science approach of using structures of arrays to problem-solve.
+
+Physics-first description of dynamics problems splits objects up by their states which consists of tensors quantities i.e. mass (rank-0 tensor), position (rank-1 tensor), velocity (rank-1 tensor), angular velocity (rank-1 tensor), mass moment of inertia (rank-2 tensor), etc. In addition, we also usually have yet another 4-component array representing the attitude (quaternion) of the rigid body.
+
+Computer-science description of a dynamical state: 0th element is mass, next 3 are position, next 3 are velocity, next 3 are linear velocity, next 9 are mass moment of inertia, and last 4 are quaternion.
+
+Rule \#2: Iterators are preferred over indexing. Where possible, do not index arrays directly, but instead iterate over the entire array to handle elements one-at-a-time.
+
+### How-To: Linear and Bilinear Interpolation
+
+Linear interpolation is initially all about finding the slope and intercept gains from this equation, given 2 (x, y) coordinates:
+
+$$y = m x + b$$
+
+When the slope $m$ and y-intercept $b$ are found, they can be stored in memory for later generation of a linearized guess in the domain of $[x_{n}, x_{n+1})$.
+
+The real challenge is about making an efficient piece-wise function that can be used to make continuous samples without the overhead of checking the domain conditions on every call.
+
+**Solution options:**
+
+1. Constant step size between x coordinates _and_ initial x coordinate offset:
+    - If each (x, y) pair is sampled from evenly spaced x coordinates, then I can map the x value to an index. With this map, we can simply generate an integer that can be used in a match statement which is constant-time complexity. When a sample x value is provided, it is offset by the offset amount, then scaled by the step size to turn it into an integer type, then is passed through the match statement to determine the lower bound of its domain; thus we sample that x value with the respective slope and intercept.
+2. Non-constant step size, but transform to be constant step size and include initial x coordinate offset:
+    - Same reasoning as above, but assumes a 1-to-1 map from x-coordinate to index value can be provided such that an inverse map may also be produced. Use this map function to produce inputs for the above approach.
+
+See example in `./examples/linear.rs` and run with `cargo run --example linear`.
+
+## Physics/Math Derivations and Notes (Personal Use)
 
 ### Sign Conventions
 
