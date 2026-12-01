@@ -44,10 +44,7 @@ fn bench_linear_interpolation_new(b: &mut Bencher) {
 
     b.iter(|| {
         // black_box the inputs so the compiler can't constant-fold or elide the work
-        let interp = LinearInterpolation::new(
-            test::black_box(&data),
-            test::black_box(1.0),
-        );
+        let interp = LinearInterpolation::new(test::black_box(&data), test::black_box(1.0));
         // black_box the result so the whole construction isn't optimized away
         test::black_box(interp)
     });
