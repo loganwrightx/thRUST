@@ -13,7 +13,13 @@ The scope and goal of this project is to accurately simulate flight paths of roc
     - [Sign Conventions](#sign-conventions)
     - [Center of Pressure - Geometric Analysis](#center-of-pressure---geometric-analysis)
 
-## Development Milestones (Current = Stage 0)
+## Development Milestones (Current = Stage 0, Partial Progress with Boilerplate Work)
+
+| Boiler Plate Requirement | Description | Branch/Merge Status | Status |
+| :----------------------: | :---------- | :------------------ | :----: |
+| Linear Interpolation | Takes an array of 2-element arrays representing the (x, y) coordinates of a curve. The interpolator creates linear functions to approximate the curve between the points. The interpolator treats out-of-bounds regions as flat continuations of the boundaries provided by the input data (i.e. if the function is 0.0 at the minimum boundary of the domain, then any samples of the curve from below the minimum boundary also return 0.0) | Merged into `main` | Complete |
+| Bilinear Interpolation | Takes a 2d grid of 3-element arrays representing the (x, y, z) coordinates of a manifold. The interpolator creates planar-estimations of the manifold by building a plane to connect the upper-left and lower-right triangles of each quadrant. Like the linear interpolator, the points sampled outside of the domain of (x, y) are treated as 0-slope continuations of the manifold height at the domain boundaries. | Merged into `main` | Complete |
+| Configuration Parser | Implementation of a TOML parser using the TOML crate. Just provides boiler-plate code to add type-contrained TOML configuration files to setup and manage the simulation. For the initial implementation, it only is required to provide a function wrapper that takes a path to a TOML file and returns a Table structure which is the default loader type from the TOML crate. | Merged into `main` | Complete |
 
 | Development Stage | Name | Description | Status |
 | :-----: | :--- | :---------- | :----: |
