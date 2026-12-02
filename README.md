@@ -24,7 +24,7 @@ The scope and goal of this project is to accurately simulate flight paths of roc
 | Development Stage | Name | Description | Status |
 | :-----: | :--- | :---------- | :----: |
 | 00 | Rigid-body Dynamics | Implementation of the physics of a rigid body when subjected to external forces and moments, and add simplified constant-earth-gravity, $g=9.8 m/s^2$; includes RK4 diff-eq solver | Not Implemented |
-| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Partially Implemented; Linear Interpolation is now supported |
+| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Not Implemented |
 | 02 | Thrust Vector Capability | Give physical authority of gimbal-control of the engine(s); first demonstration of moments acting on the vehicle | Not Implemented |
 | 03 | Extended Thrust Vector Configuration | Ability to add thrust vector mounts, actuation order-of-operations _or_ specify their independence, define a mapping function (nonlinear) of actuator input to gimbal angle, position, and default actuation inputs | Not Implemented |
 | 04 | Nonlinear Mass and Thrust Dynamics | Implementation of nonlinear thrust, mass flow rate, and mass distribution in the vehicle using tables and linear interpolation | Not Implemented |
