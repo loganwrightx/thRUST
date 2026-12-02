@@ -404,4 +404,68 @@ mod tests {
         // Create the bilinear instance
         let _bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
     }
+
+    #[test]
+    fn test_sample_all_bilinear_interpolation() -> () {
+        // Make a bad grid
+        let grid: [[[f32; 3]; 2]; 2] = [
+            [[0.0, 0.0, 0.0], [0.0, 1.0, 1.0]],
+            [[1.0, 0.0, 1.0], [1.0, 1.0, 1.0]],
+        ];
+
+        // Create the bilinear instance
+        let bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
+
+        // Test sampling below min of x-domain
+        assert!(
+            (bi.sample_point(-1.0, 0.0) - 0.0).abs() < EPSILON,
+            "Sampled at (-1, 0) and expected 0, but got {}",
+            bi.sample_point(-1.0, 0.0)
+        );
+        // Test sampling below min of y-domain
+        assert!(
+            (bi.sample_point(0.0, -1.0) - 0.0).abs() < EPSILON,
+            "Sampled at (0, -1) and expected 0, but got {}",
+            bi.sample_point(0.0, -1.0)
+        );
+        // Test sampling below min of both domains
+        assert!(
+            (bi.sample_point(-1.0, 0.0) - 0.0).abs() < EPSILON,
+            "Sampled at (-1, -1) and expected 0, but got {}",
+            bi.sample_point(-1.0, -1.0)
+        );
+
+        // Test sampling above max of x-domain
+        assert!(
+            (bi.sample_point(2.0, 0.0) - 1.0).abs() < EPSILON,
+            "Sampled at (2, 0) and expected 1, but got {}",
+            bi.sample_point(2.0, 0.0)
+        );
+        // Test sampling above max of y-domain
+        assert!(
+            (bi.sample_point(0.0, 2.0) - 1.0).abs() < EPSILON,
+            "Sampled at (0, 2) and expected 1, but got {}",
+            bi.sample_point(0.0, 2.0)
+        );
+        // Test sampling above max of both domains
+        assert!(
+            (bi.sample_point(2.0, 2.0) - 1.0).abs() < EPSILON,
+            "Sampled at (2, 2) and expected 1, but got {}",
+            bi.sample_point(2.0, 2.0)
+        );
+
+        // Test sampling in the middle of both domains
+        // Upper left
+        assert!(
+            (bi.sample_point(0.25, 0.25) - 0.5).abs() < EPSILON,
+            "Sampled at (0.25, 0.25) and expected 0.5, but got {}",
+            bi.sample_point(0.25, 0.25)
+        );
+        // Lower right
+        assert!(
+            (bi.sample_point(0.75, 0.75) - 1.0).abs() < EPSILON,
+            "Sampled at (0.75, 0.75) and expected 1.0, but got {}",
+            bi.sample_point(0.75, 0.75)
+        );
+    }
 }
