@@ -22,7 +22,7 @@ The scope and goal of this project is to accurately simulate flight paths of roc
 | Configuration Parser | Implementation of a TOML parser using the TOML crate. Just provides boiler-plate code to add type-contrained TOML configuration files to setup and manage the simulation. For the initial implementation, it only is required to provide a function wrapper that takes a path to a TOML file and returns a Table structure which is the default loader type from the TOML crate. | Merged into `main` | Complete |
 
 | Development Stage | Name | Description | Status |
-| :-----: | :--- | :---------- | :----: |
+| :---------------: | :--- | :---------- | :----: |
 | 00 | Rigid-body Dynamics | Implementation of the physics of a rigid body when subjected to external forces and moments, and add simplified constant-earth-gravity, $g=9.8 m/s^2$; includes RK4 diff-eq solver | Not Implemented |
 | 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Not Implemented |
 | 02 | Thrust Vector Capability | Give physical authority of gimbal-control of the engine(s); first demonstration of moments acting on the vehicle | Not Implemented |
