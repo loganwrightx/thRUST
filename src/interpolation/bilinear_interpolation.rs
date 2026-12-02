@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn test_sample_all_bilinear_interpolation() -> () {
-        // Make a bad grid
+        // Make a good grid
         let grid: [[[f32; 3]; 2]; 2] = [
             [[0.0, 0.0, 0.0], [0.0, 1.0, 1.0]],
             [[1.0, 0.0, 1.0], [1.0, 1.0, 1.0]],
