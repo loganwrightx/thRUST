@@ -122,8 +122,8 @@ quadrantChart
     title Bilinear Interpolation of Grid
     x-axis "Y Index (column) = 0" --> "Y Index (column) = 1"
     y-axis "X Index (row) = 1" --> "X Index (row) = 0"
-    quadrant-1 "(x0, y0, z0)"
-    quadrant-2 "(x1, y1, z1)"
+    quadrant-1 "(x1, y1, z1)"
+    quadrant-2 "(x0, y0, z0)"
     quadrant-3 "(x2, y2, z2)"
     quadrant-4 "(x3, y3, z3)"
 ```
