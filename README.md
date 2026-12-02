@@ -2,6 +2,8 @@
 
 The scope and goal of this project is to accurately simulate flight paths of rockets from earth's surface.
 
+Design documents will be placed in the `design/` folder at the project root of this repository.
+
 ## Table of Contents
 
 - [Development Milestones](#development-milestones-current--stage-0)
@@ -9,16 +11,25 @@ The scope and goal of this project is to accurately simulate flight paths of roc
     - [Environment Dynamics](#environment-dynamics)
     - [Vehicle Dynamics](#vehicle-dynamics)
     - [Flight Computer Emulation](#flight-computer-emulation)
+- [Software Design Notes (Personal Use)](#software-design-notes-personal-use)
+    - [Structure-Of-Arrays and Algorithm Choices](#structure-of-arrays-and-algorithm-choices)
+    - [How-To: Linear and Bilinear Interpolation](#how-to-linear-and-bilinear-interpolation)
 - [Physics/Math Derivations and Notes (Personal Use)](#physicsmath-derivations-and-notes-personal-use)
     - [Sign Conventions](#sign-conventions)
     - [Center of Pressure - Geometric Analysis](#center-of-pressure---geometric-analysis)
 
-## Development Milestones (Current = Stage 0)
+## Development Milestones (Current = Stage 0, Partial Progress with Boilerplate Work)
+
+| Boiler Plate Requirement | Description | Branch/Merge Status | Status |
+| :----------------------: | :---------- | :------------------ | :----: |
+| Linear Interpolation | Takes an array of 2-element arrays representing the (x, y) coordinates of a curve. The interpolator creates linear functions to approximate the curve between the points. The interpolator treats out-of-bounds regions as flat continuations of the boundaries provided by the input data (i.e. if the function is 0.0 at the minimum boundary of the domain, then any samples of the curve from below the minimum boundary also return 0.0) | Merged into `main` | Complete |
+| Bilinear Interpolation | Takes a 2d grid of 3-element arrays representing the (x, y, z) coordinates of a manifold. The interpolator creates planar-estimations of the manifold by building a plane to connect the upper-left and lower-right triangles of each quadrant. Like the linear interpolator, the points sampled outside of the domain of (x, y) are treated as 0-slope continuations of the manifold height at the domain boundaries. | Merged into `main` | Complete |
+| Configuration Parser | Implementation of a TOML parser using the TOML crate. Just provides boiler-plate code to add type-contrained TOML configuration files to setup and manage the simulation. For the initial implementation, it only is required to provide a function wrapper that takes a path to a TOML file and returns a Table structure which is the default loader type from the TOML crate. | Merged into `main` | Complete |
 
 | Development Stage | Name | Description | Status |
-| :-----: | :--- | :---------- | :----: |
+| :---------------: | :--- | :---------- | :----: |
 | 00 | Rigid-body Dynamics | Implementation of the physics of a rigid body when subjected to external forces and moments, and add simplified constant-earth-gravity, $g=9.8 m/s^2$; includes RK4 diff-eq solver | Not Implemented |
-| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Partially Implemented; Linear Interpolation is now supported |
+| 01 | Variable-mass and Constant-thrust Dynamics | Implementation of propulsive systems, constant-thrust simplification, and linear mass depletion (simplified center-of-mass and mass-moment-of-inertia effects only) | Not Implemented |
 | 02 | Thrust Vector Capability | Give physical authority of gimbal-control of the engine(s); first demonstration of moments acting on the vehicle | Not Implemented |
 | 03 | Extended Thrust Vector Configuration | Ability to add thrust vector mounts, actuation order-of-operations _or_ specify their independence, define a mapping function (nonlinear) of actuator input to gimbal angle, position, and default actuation inputs | Not Implemented |
 | 04 | Nonlinear Mass and Thrust Dynamics | Implementation of nonlinear thrust, mass flow rate, and mass distribution in the vehicle using tables and linear interpolation | Not Implemented |
@@ -82,6 +93,10 @@ Rule \#2: Iterators are preferred over indexing. Where possible, do not index ar
 
 ### How-To: Linear and Bilinear Interpolation
 
+**Linear interpolation:**
+
+**Note:** This implementation assumes a constant step-size of x and is required for this fast method to work.
+
 Linear interpolation is initially all about finding the slope and intercept gains from this equation, given 2 (x, y) coordinates:
 
 $$y = m x + b$$
@@ -98,6 +113,43 @@ The real challenge is about making an efficient piece-wise function that can be 
     - Same reasoning as above, but assumes a 1-to-1 map from x-coordinate to index value can be provided such that an inverse map may also be produced. Use this map function to produce inputs for the above approach.
 
 See example in `./examples/linear.rs` and run with `cargo run --example linear`.
+
+**Bilinear interpolation:**
+
+**Disclaimer:** I was informed that this is not standard bilinear interpolation, but is a variant of interpolation of a grid.
+
+**Note:** This implementation assumes constant step-sizes in both x and y directions, although x step size can (and generally will) differ from the y step size.
+
+Bilinear interpolation is simply an extension of the core idea behind the linear interpolation routine described above. For bilinear interpolation, instead of needing 2 (x, y) coordinates, bilinear interpolation requires 4 (x, y, z) coordinates, where z is the height of the manifold we are trying to approximate. Because the manifold is represented as a grid instead of a line, the interpolation will not produce a line, but will produce multiple planes. As we know, a plane is well-defined by only 3 data points. Since a quadrant has 4 nodes, I am choosing to split the quadrants into 2 tangent triangles such that the first triangle takes up the upper-left region of the rectangle spanning across the quadrant, and the second forms a triangular surface across the bottom-right region of the quadrant. See the diagram below:
+
+```mermaid
+quadrantChart
+    title Bilinear Interpolation of Grid
+    x-axis "Y Index (column) = 0" --> "Y Index (column) = 1"
+    y-axis "X Index (row) = 1" --> "X Index (row) = 0"
+    quadrant-1 "(x1, y1, z1)"
+    quadrant-2 "(x0, y0, z0)"
+    quadrant-3 "(x2, y2, z2)"
+    quadrant-4 "(x3, y3, z3)"
+```
+
+**Solution options:**
+
+A plane can be represented mathematically with $z(x, y) = Ax + By + C$, so each plane has exactly 3 weights/coefficients. To find the weights/coefficients, we need 3 equations to find the 3 unknowns. As described above, the solution looks like:
+
+1. Sample a set of 4 points (select a quadrant)
+2. Using the 4 nodes of coordinates, build 2 independent systems of equations (2 independent systems, each composed of 3 equations to find their respective 3 unknowns)
+    - xyz0, xyz1, and xyz2 make up the upper-left triangular region of the quadrant
+    - And xyz1, xyz2, and xyz3 make up the lower-right triangular region of the quadrant
+    - The problem comes down to solving $[A] \vec{x} = \vec{b}$ where $[A]$ is the matrix depicted below made up of the coordinates, $\vec{x}$ is our set of unknown linear weights/coefficients of the curve-fit plane, and $\vec{b}$ is actually the z-coordinate vector representing the height of the manifold at each position on the grid
+3. Then, with our 6 computed weights/coefficients, save them into a flat array (avoid deep arrays for efficiency)
+    - To lookup the weights/coefficients in the future, we use the formula $flat_idx = (x_idx * n_cols + y_idx) * 6$ which basically says that accessing a row causes the index to increase by the number of columns, and the total index is scaled by a factor of 6 to jump every 6 coefficients through the array
+    - And when we sample from the curve-fit, we will need to compute whether the sampled point was in the upper-left or lower-right quadrant; in the case that the desired sample point is in the upper-left region of the quadrant, we select the coefficients A, B, and C by indexing 0, 1, and 2. If the point is in the lower-right region of the quadrant, then we add 3 to the flat index to correct for the offset.
+4. Finally, we save the flat array of all the weights/coefficients and dispose of the original data
+
+In order for us to regenerate the full grid, we must know the constant step sizes in both the x and y directions, the starting values of both the x and y domains, and the width _or_ upper limit of both the x and y domains; the data structure for this type will save this information from the original grid prior to disposing of the grid from memory.
+
+See example in `./examples/bilinear.rs` and run with `cargo run --example bilinear`.
 
 ## Physics/Math Derivations and Notes (Personal Use)
 
