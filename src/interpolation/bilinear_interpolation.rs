@@ -257,9 +257,9 @@ impl BilinearInterpolation {
             y_idx = y_idx.saturating_sub(1);
         }
 
-        // Then compute the single index from x and y; the flattened index is flat_idx = (x_idx * xN + y_idx) * 6
+        // Then compute the single index from x and y; the flattened index is flat_idx = (x_idx * yN + y_idx) * 6
         // The 6 comes from having 6 coefficients for a region (2 planes), 3 for upper-left and 3 for lower-right
-        let mut flat_idx = ((x_idx * self.x_n_segments as u16 + y_idx) * 6) as usize;
+        let mut flat_idx = ((x_idx * (self.y_n_segments - 1) as u16 + y_idx) * 6) as usize;
 
         // Then, we need to select either the upper-left or lower-right region. If upper-left, flat_idx is left
         // unchanged. But, if lower-right, we need to add 3 to flat_idx to get the right (a, b, c) coefficients.
