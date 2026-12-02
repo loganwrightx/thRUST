@@ -6,6 +6,7 @@ authors = [ "Logan Wright" ]
 
 [dependencies]
 faer = "0.24.4"
+toml = "1.2.3"
 
 [profile.release]
 opt-level = 3

@@ -1,0 +1,10 @@
+unowned = 1.234
+
+[section1]
+a = "b"
+
+[section1.subsection1]
+b = "c"
+
+[section2]
+c = "d"
