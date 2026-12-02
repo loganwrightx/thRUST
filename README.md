@@ -2,6 +2,8 @@
 
 The scope and goal of this project is to accurately simulate flight paths of rockets from earth's surface.
 
+Design documents will be placed in the `design/` folder at the project root of this repository.
+
 ## Table of Contents
 
 - [Development Milestones](#development-milestones-current--stage-0)
