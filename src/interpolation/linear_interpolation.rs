@@ -36,7 +36,7 @@ pub struct LinearInterpolation {
 }
 
 impl LinearInterpolation {
-    /// Create new LinearInterpolation struct from borrowed data and a borrowed delta variable (requires constant step-size)
+    /// Create new LinearInterpolation struct from borrowed data and a delta variable (requires constant step-size)
     pub fn new(data: &[[f32; 2]], step_size: f32) -> Self {
         // Make sure the step size is positive and non-zero
         assert!(
@@ -145,10 +145,10 @@ mod tests {
         let step_size: f32 = 1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, step_size);
+        let li = LinearInterpolation::new(&test_points, step_size);
 
-        // Borrow the lo slopes and intercepts vector
-        let borrowed_slopes_and_intercepts: &Vec<f32> = &lo.slopes_and_intercepts;
+        // Borrow the li slopes and intercepts vector
+        let borrowed_slopes_and_intercepts: &Vec<f32> = &li.slopes_and_intercepts;
 
         assert!((borrowed_slopes_and_intercepts[0] - 2.0).abs() < EPSILON);
         assert!((borrowed_slopes_and_intercepts[1] - 1.0).abs() < EPSILON);
@@ -166,7 +166,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, step_size);
+        let li = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[allow(unused)]
@@ -178,7 +178,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, step_size);
+        let li = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[allow(unused)]
@@ -190,7 +190,7 @@ mod tests {
         let step_size: f32 = -1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, step_size);
+        let li = LinearInterpolation::new(&test_points, step_size);
     }
 
     #[test]
@@ -200,30 +200,30 @@ mod tests {
         let step_size: f32 = 1.0;
 
         // Generate the interpolation
-        let lo = LinearInterpolation::new(&test_points, step_size);
+        let li = LinearInterpolation::new(&test_points, step_size);
 
         // Create a mutable sample variable
         let mut x: f32 = -10.0;
 
         // Sample below domain
-        assert!((lo.sample_point(x) - 1.0).abs() < EPSILON);
+        assert!((li.sample_point(x) - 1.0).abs() < EPSILON);
 
         // Modify x to equal the lower bound
         x = 0.0;
 
         // Sample at bottom end of domain
-        assert!((lo.sample_point(x) - 1.0).abs() < EPSILON);
+        assert!((li.sample_point(x) - 1.0).abs() < EPSILON);
 
         // Modify x to be somewhere in between 2 points
         x = 0.5;
 
         // Sample in the middle of 2 points and expect 2.0
-        assert!((lo.sample_point(x) - 2.0).abs() < EPSILON);
+        assert!((li.sample_point(x) - 2.0).abs() < EPSILON);
 
         // Modify x to equal the upper bound
         x = 2.0;
 
         // Sample at bottom end of domain
-        assert!((lo.sample_point(x) - 1.5).abs() < EPSILON);
+        assert!((li.sample_point(x) - 1.5).abs() < EPSILON);
     }
 }

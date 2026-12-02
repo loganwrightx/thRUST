@@ -5,7 +5,8 @@ edition = "2024"
 authors = [ "Logan Wright" ]
 
 [dependencies]
+faer = "0.24.4"
 
 [profile.release]
 opt-level = 3
-codegen-units = 1 # Force compilation on single thread for maximum optimizations
+codegen-units = 1
