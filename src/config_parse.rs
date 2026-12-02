@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 use toml::Table;
 
+/// Attempts to load a TOML configuration source file
 pub fn load_configuration_file(configuration_file_path: &Path) -> Table {
     assert!(
         configuration_file_path.exists(),
