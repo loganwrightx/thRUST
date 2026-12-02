@@ -6,3 +6,4 @@ pub mod linear_interpolation;
 pub use linear_interpolation::LinearInterpolation;
 
 pub mod bilinear_interpolation;
+pub use bilinear_interpolation::BilinearInterpolation;
