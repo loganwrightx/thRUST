@@ -88,6 +88,10 @@ Rule \#2: Iterators are preferred over indexing. Where possible, do not index ar
 
 ### How-To: Linear and Bilinear Interpolation
 
+**Linear interpolation:**
+
+**Note:** This implementation assumes a constant step-size of x and is required for this fast method to work.
+
 Linear interpolation is initially all about finding the slope and intercept gains from this equation, given 2 (x, y) coordinates:
 
 $$y = m x + b$$
@@ -104,6 +108,43 @@ The real challenge is about making an efficient piece-wise function that can be 
     - Same reasoning as above, but assumes a 1-to-1 map from x-coordinate to index value can be provided such that an inverse map may also be produced. Use this map function to produce inputs for the above approach.
 
 See example in `./examples/linear.rs` and run with `cargo run --example linear`.
+
+**Bilinear interpolation:**
+
+**Disclaimer:** I was informed that this is not standard bilinear interpolation, but is a variant of interpolation of a grid.
+
+**Note:** This implementation assumes constant step-sizes in both x and y directions, although x step size can (and generally will) differ from the y step size.
+
+Bilinear interpolation is simply an extension of the core idea behind the linear interpolation routine described above. For bilinear interpolation, instead of needing 2 (x, y) coordinates, bilinear interpolation requires 4 (x, y, z) coordinates, where z is the height of the manifold we are trying to approximate. Because the manifold is represented as a grid instead of a line, the interpolation will not produce a line, but will produce multiple planes. As we know, a plane is well-defined by only 3 data points. Since a quadrant has 4 nodes, I am choosing to split the quadrants into 2 tangent triangles such that the first triangle takes up the upper-left region of the rectangle spanning across the quadrant, and the second forms a triangular surface across the bottom-right region of the quadrant. See the diagram below:
+
+```mermaid
+quadrantChart
+    title Bilinear Interpolation of Grid
+    x-axis "Y Index (column) = 0" --> "Y Index (column) = 1"
+    y-axis "X Index (row) = 1" --> "X Index (row) = 0"
+    quadrant-1 "(x0, y0, z0)"
+    quadrant-2 "(x1, y1, z1)"
+    quadrant-3 "(x2, y2, z2)"
+    quadrant-4 "(x3, y3, z3)"
+```
+
+**Solution options:**
+
+A plane can be represented mathematically with $z(x, y) = Ax + By + C$, so each plane has exactly 3 weights/coefficients. To find the weights/coefficients, we need 3 equations to find the 3 unknowns. As described above, the solution looks like:
+
+1. Sample a set of 4 points (select a quadrant)
+2. Using the 4 nodes of coordinates, build 2 independent systems of equations (2 independent systems, each composed of 3 equations to find their respective 3 unknowns)
+    - xyz0, xyz1, and xyz2 make up the upper-left triangular region of the quadrant
+    - And xyz1, xyz2, and xyz3 make up the lower-right triangular region of the quadrant
+    - The problem comes down to solving $[A] \vec{x} = \vec{b}$ where $[A]$ is the matrix depicted below made up of the coordinates, $\vec{x}$ is our set of unknown linear weights/coefficients of the curve-fit plane, and $\vec{b}$ is actually the z-coordinate vector representing the height of the manifold at each position on the grid
+3. Then, with our 6 computed weights/coefficients, save them into a flat array (avoid deep arrays for efficiency)
+    - To lookup the weights/coefficients in the future, we use the formula $flat_idx = (x_idx * n_cols + y_idx) * 6$ which basically says that accessing a row causes the index to increase by the number of columns, and the total index is scaled by a factor of 6 to jump every 6 coefficients through the array
+    - And when we sample from the curve-fit, we will need to compute whether the sampled point was in the upper-left or lower-right quadrant; in the case that the desired sample point is in the upper-left region of the quadrant, we select the coefficients A, B, and C by indexing 0, 1, and 2. If the point is in the lower-right region of the quadrant, then we add 3 to the flat index to correct for the offset.
+4. Finally, we save the flat array of all the weights/coefficients and dispose of the original data
+
+In order for us to regenerate the full grid, we must know the constant step sizes in both the x and y directions, the starting values of both the x and y domains, and the width _or_ upper limit of both the x and y domains; the data structure for this type will save this information from the original grid prior to disposing of the grid from memory.
+
+See example in `./examples/bilinear.rs` and run with `cargo run --example bilinear`.
 
 ## Physics/Math Derivations and Notes (Personal Use)
 
