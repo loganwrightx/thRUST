@@ -20,8 +20,14 @@ fn main() {
     let weights = &bi.slopes_and_intercepts;
 
     // Display the computed weights
-    println!("(a0, b0, c0) and (a1, b1, c1), respectively, are: {:?}", weights);
+    println!(
+        "(a0, b0, c0) and (a1, b1, c1), respectively, are: {:?}",
+        weights
+    );
 
     // Sample from the graph
-    println!("Using the grid above, the value of z at (x = 0.5, y = 0.25) is z(0.5, 0.25) = {}", bi.sample_point(0.5, 0.25));
+    println!(
+        "Using the grid above, the value of z at (x = 0.5, y = 0.25) is z(0.5, 0.25) = {}",
+        bi.sample_point(0.5, 0.25)
+    );
 }
