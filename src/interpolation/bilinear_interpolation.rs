@@ -380,6 +380,7 @@ mod tests {
     }
 
     #[test]
+    #[should_panic]
     fn test_create_decrementing_x_bilinear_interpolation() -> () {
         // Make a bad grid
         let grid: [[[f32; 3]; 2]; 2] = [
@@ -388,10 +389,11 @@ mod tests {
         ];
 
         // Create the bilinear instance
-        let bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
+        let _bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
     }
 
     #[test]
+    #[should_panic]
     fn test_create_decrementing_y_bilinear_interpolation() -> () {
         // Make a bad grid
         let grid: [[[f32; 3]; 2]; 2] = [
@@ -400,6 +402,6 @@ mod tests {
         ];
 
         // Create the bilinear instance
-        let bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
+        let _bi = BilinearInterpolation::new(&grid, 1.0, 1.0);
     }
 }
