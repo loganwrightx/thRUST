@@ -7,6 +7,7 @@ authors = [ "Logan Wright" ]
 [dependencies]
 faer = "0.24.4"
 toml = "1.2.3"
+serde = { version = "1.0", features = ["derive"] }
 
 [profile.release]
 opt-level = 3
