@@ -1,5 +1,12 @@
 /*
-* Angle ratios are governed by this geometry:
+ * Disclaimer: Efficiency is not the goal with this tool; the
+ * implementation's goal here is simply to achieve a certain
+ * degree of accuracy and correctness that will work in later
+ * applications. Do not use code from this source file for any
+ * real-time tasks because nothing here particularly qualifies
+ * for the on-time responsiveness that would be required for such
+ * a system.
+ * Angle ratios are governed by this geometry:
 
      <-dx>
   ^  |----* ^
