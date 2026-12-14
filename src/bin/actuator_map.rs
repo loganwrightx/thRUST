@@ -1,13 +1,13 @@
 /*
 * Angle ratios are governed by this geometry:
 
-     <-dx>
+     <-DX>
   ^  |----* ^
-  dy |  / | |
+  DY |  / | |
   |  | /  | |
-  |  |/   | l
+  |  |/   | L
   ^  *    | |
-  a    \d | |
+  A    \D | |
   |     \ | |
   ^       * ^
 
